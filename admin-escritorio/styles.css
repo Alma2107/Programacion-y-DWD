@@ -244,6 +244,31 @@ body {
     color: var(--dark);
 }
 
+.header-right {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.connection-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    background: var(--gray);
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--gray-dark);
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #ccc;
+}
+
 .admin-user {
     display: flex;
     align-items: center;

@@ -2,7 +2,44 @@
    SkyVuelos - Logica Principal
    ========================================== */
 
-// Base de datos de vuelos simulada
+// ==========================================
+// Configuracion de API
+// ==========================================
+// Cambia esta URL si tu servidor XAMPP esta en otra ubicacion
+const API_URL = 'http://localhost/api-vuelos';
+
+// Intentar conectar a la API, si no esta disponible usa datos locales
+let usandoAPI = false;
+
+async function verificarAPI() {
+    try {
+        const response = await fetch(`${API_URL}/vuelos.php`, { signal: AbortSignal.timeout(3000) });
+        if (response.ok) {
+            usandoAPI = true;
+            console.log('Conectado a la API PHP/MySQL');
+            const indicator = document.getElementById('apiIndicator');
+            if (indicator) {
+                indicator.textContent = 'Conectado a Base de Datos';
+                indicator.className = 'api-indicator api-connected';
+            }
+            return true;
+        }
+    } catch (e) {
+        console.log('API no disponible, usando datos locales');
+    }
+    usandoAPI = false;
+    const indicator = document.getElementById('apiIndicator');
+    if (indicator) {
+        indicator.textContent = 'Modo Local (sin XAMPP)';
+        indicator.className = 'api-indicator api-local';
+    }
+    return false;
+}
+
+// Verificar API al cargar la pagina
+verificarAPI();
+
+// Base de datos de vuelos local (fallback cuando no hay API)
 const vuelosDB = [
     {
         id: 1,
@@ -228,13 +265,41 @@ fechaInput.setAttribute('min', today);
 // ==========================================
 // Search Flights
 // ==========================================
-btnBuscar.addEventListener('click', () => {
+btnBuscar.addEventListener('click', async () => {
     const origen = document.getElementById('origen').value;
     const destino = document.getElementById('destino').value;
     const fecha = document.getElementById('fecha').value;
     const pasajeros = parseInt(document.getElementById('pasajeros').value);
 
-    // Filter flights
+    if (usandoAPI) {
+        // Buscar vuelos desde la API PHP/MySQL
+        try {
+            const params = new URLSearchParams();
+            if (origen) params.append('origen', origen);
+            if (destino) params.append('destino', destino);
+            if (fecha) params.append('fecha', fecha);
+
+            const url = `${API_URL}/vuelos.php` + (params.toString() ? `?${params}` : '');
+            const response = await fetch(url);
+            let results = await response.json();
+
+            // Filtrar por asientos disponibles
+            results = results.filter(v => v.asientos >= pasajeros);
+
+            // Asegurar que precio sea numero
+            results = results.map(v => ({ ...v, precio: Number(v.precio), asientos: Number(v.asientos), id: Number(v.id) }));
+
+            displayResults(results, pasajeros);
+        } catch (error) {
+            console.error('Error al buscar vuelos en API:', error);
+            buscarLocal(origen, destino, fecha, pasajeros);
+        }
+    } else {
+        buscarLocal(origen, destino, fecha, pasajeros);
+    }
+});
+
+function buscarLocal(origen, destino, fecha, pasajeros) {
     let results = vuelosDB.filter(vuelo => {
         let match = true;
         if (origen && vuelo.origen !== origen) match = false;
@@ -244,13 +309,12 @@ btnBuscar.addEventListener('click', () => {
         return match;
     });
 
-    // If no specific filters, show all
     if (!origen && !destino && !fecha) {
         results = [...vuelosDB];
     }
 
     displayResults(results, pasajeros);
-});
+}
 
 // ==========================================
 // Display Results
@@ -349,7 +413,7 @@ modalOverlay.addEventListener('click', (e) => {
 // ==========================================
 // Submit Reservation
 // ==========================================
-reservaForm.addEventListener('submit', (e) => {
+reservaForm.addEventListener('submit', async (e) => {
     e.preventDefault();
 
     const nombre = document.getElementById('nombre').value;
@@ -385,11 +449,31 @@ reservaForm.addEventListener('submit', (e) => {
         fecha_reserva: new Date().toISOString()
     };
 
-    // Save reservation
-    reservas.push(reserva);
-    localStorage.setItem('reservas', JSON.stringify(reservas));
+    if (usandoAPI) {
+        // Guardar reserva en la base de datos MySQL via API
+        try {
+            const response = await fetch(`${API_URL}/reservas.php`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(reserva)
+            });
+            const result = await response.json();
+            if (result.success) {
+                reserva.codigo = result.codigo || reserva.codigo;
+                console.log('Reserva guardada en base de datos:', result);
+            }
+        } catch (error) {
+            console.error('Error al guardar en API, guardando localmente:', error);
+            reservas.push(reserva);
+            localStorage.setItem('reservas', JSON.stringify(reservas));
+        }
+    } else {
+        // Guardar localmente en localStorage
+        reservas.push(reserva);
+        localStorage.setItem('reservas', JSON.stringify(reservas));
+    }
 
-    // Update available seats
+    // Update available seats locally
     selectedFlight.asientos -= pasajeros;
 
     closeModal();

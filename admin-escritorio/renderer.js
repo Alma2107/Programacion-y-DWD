@@ -5,6 +5,22 @@
 const { ipcRenderer } = require('electron');
 
 // ==========================================
+// Connection Status
+// ==========================================
+async function updateConnectionStatus() {
+    const result = await ipcRenderer.invoke('get-connection-status');
+    const dot = document.getElementById('statusDot');
+    const text = document.getElementById('statusText');
+    if (result.usandoAPI) {
+        dot.style.background = '#00c9a7';
+        text.textContent = 'Conectado a MySQL';
+    } else {
+        dot.style.background = '#ff6b35';
+        text.textContent = 'Modo Local';
+    }
+}
+
+// ==========================================
 // Login
 // ==========================================
 const loginForm = document.getElementById('loginForm');
@@ -23,6 +39,7 @@ loginForm.addEventListener('submit', async (e) => {
     if (result.success) {
         loginScreen.style.display = 'none';
         adminPanel.style.display = 'flex';
+        updateConnectionStatus();
         loadDashboard();
     } else {
         loginError.style.display = 'block';

@@ -2,10 +2,35 @@ const { app, BrowserWindow, ipcMain } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
-// Path to the JSON data file
+// ==========================================
+// Configuracion de API
+// ==========================================
+// Cambia esta URL si tu servidor XAMPP esta en otra ubicacion
+const API_URL = 'http://localhost/api-vuelos';
+
+// Estado de conexion a la API
+let usandoAPI = false;
+
+async function verificarAPI() {
+    try {
+        const response = await fetch(`${API_URL}/vuelos.php`, { signal: AbortSignal.timeout(3000) });
+        if (response.ok) {
+            usandoAPI = true;
+            console.log('Admin: Conectado a la API PHP/MySQL');
+            return true;
+        }
+    } catch (e) {
+        console.log('Admin: API no disponible, usando datos locales');
+    }
+    usandoAPI = false;
+    return false;
+}
+
+// ==========================================
+// Datos locales (fallback)
+// ==========================================
 const DATA_PATH = path.join(app.getPath('userData'), 'skyvuelos_data.json');
 
-// Default data
 const defaultData = {
     vuelos: [
         { id: 1, origen: "Buenos Aires", destino: "Bariloche", fecha: "2025-07-15", hora_salida: "08:30", hora_llegada: "10:45", aerolinea: "Aerolineas Argentinas", precio: 45000, asientos: 32, duracion: "2h 15m" },
@@ -33,7 +58,6 @@ function loadData() {
     } catch (e) {
         console.error('Error loading data:', e);
     }
-    // Save default data and return it
     saveData(defaultData);
     return defaultData;
 }
@@ -44,6 +68,39 @@ function saveData(data) {
     } catch (e) {
         console.error('Error saving data:', e);
     }
+}
+
+// ==========================================
+// Helpers para llamadas a la API
+// ==========================================
+async function apiGet(endpoint) {
+    const response = await fetch(`${API_URL}/${endpoint}`);
+    return response.json();
+}
+
+async function apiPost(endpoint, data) {
+    const response = await fetch(`${API_URL}/${endpoint}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    });
+    return response.json();
+}
+
+async function apiPut(endpoint, id, data) {
+    const response = await fetch(`${API_URL}/${endpoint}?id=${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    });
+    return response.json();
+}
+
+async function apiDelete(endpoint, id) {
+    const response = await fetch(`${API_URL}/${endpoint}?id=${id}`, {
+        method: 'DELETE'
+    });
+    return response.json();
 }
 
 let mainWindow;
@@ -67,7 +124,10 @@ function createWindow() {
     mainWindow.loadFile('index.html');
 }
 
-app.whenReady().then(createWindow);
+app.whenReady().then(async () => {
+    await verificarAPI();
+    createWindow();
+});
 
 app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit();
@@ -78,11 +138,35 @@ app.on('activate', () => {
 });
 
 // ==========================================
-// IPC Handlers
+// IPC Handlers - Con API y fallback local
 // ==========================================
 
+// Verificar estado de conexion
+ipcMain.handle('get-connection-status', () => {
+    return { usandoAPI };
+});
+
+// Reconectar a la API
+ipcMain.handle('reconnect-api', async () => {
+    await verificarAPI();
+    return { usandoAPI };
+});
+
 // Login
-ipcMain.handle('login', (event, { username, password }) => {
+ipcMain.handle('login', async (event, { username, password }) => {
+    if (usandoAPI) {
+        try {
+            const response = await fetch(`${API_URL}/login.php`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+            });
+            const result = await response.json();
+            return result;
+        } catch (e) {
+            console.error('Error login API, usando local:', e);
+        }
+    }
     const data = loadData();
     if (username === data.admin.username && password === data.admin.password) {
         return { success: true };
@@ -91,12 +175,26 @@ ipcMain.handle('login', (event, { username, password }) => {
 });
 
 // -- VUELOS --
-ipcMain.handle('get-vuelos', () => {
+ipcMain.handle('get-vuelos', async () => {
+    if (usandoAPI) {
+        try {
+            return await apiGet('vuelos.php');
+        } catch (e) {
+            console.error('Error get-vuelos API:', e);
+        }
+    }
     const data = loadData();
     return data.vuelos;
 });
 
-ipcMain.handle('add-vuelo', (event, vuelo) => {
+ipcMain.handle('add-vuelo', async (event, vuelo) => {
+    if (usandoAPI) {
+        try {
+            return await apiPost('vuelos.php', vuelo);
+        } catch (e) {
+            console.error('Error add-vuelo API:', e);
+        }
+    }
     const data = loadData();
     vuelo.id = data.vuelos.length > 0 ? Math.max(...data.vuelos.map(v => v.id)) + 1 : 1;
     data.vuelos.push(vuelo);
@@ -104,7 +202,14 @@ ipcMain.handle('add-vuelo', (event, vuelo) => {
     return { success: true, vuelo };
 });
 
-ipcMain.handle('update-vuelo', (event, vuelo) => {
+ipcMain.handle('update-vuelo', async (event, vuelo) => {
+    if (usandoAPI) {
+        try {
+            return await apiPut('vuelos.php', vuelo.id, vuelo);
+        } catch (e) {
+            console.error('Error update-vuelo API:', e);
+        }
+    }
     const data = loadData();
     const index = data.vuelos.findIndex(v => v.id === vuelo.id);
     if (index !== -1) {
@@ -115,7 +220,14 @@ ipcMain.handle('update-vuelo', (event, vuelo) => {
     return { success: false, error: 'Vuelo no encontrado' };
 });
 
-ipcMain.handle('delete-vuelo', (event, id) => {
+ipcMain.handle('delete-vuelo', async (event, id) => {
+    if (usandoAPI) {
+        try {
+            return await apiDelete('vuelos.php', id);
+        } catch (e) {
+            console.error('Error delete-vuelo API:', e);
+        }
+    }
     const data = loadData();
     data.vuelos = data.vuelos.filter(v => v.id !== id);
     saveData(data);
@@ -123,12 +235,26 @@ ipcMain.handle('delete-vuelo', (event, id) => {
 });
 
 // -- RESERVAS --
-ipcMain.handle('get-reservas', () => {
+ipcMain.handle('get-reservas', async () => {
+    if (usandoAPI) {
+        try {
+            return await apiGet('reservas.php');
+        } catch (e) {
+            console.error('Error get-reservas API:', e);
+        }
+    }
     const data = loadData();
     return data.reservas;
 });
 
-ipcMain.handle('add-reserva', (event, reserva) => {
+ipcMain.handle('add-reserva', async (event, reserva) => {
+    if (usandoAPI) {
+        try {
+            return await apiPost('reservas.php', reserva);
+        } catch (e) {
+            console.error('Error add-reserva API:', e);
+        }
+    }
     const data = loadData();
     reserva.id = data.reservas.length > 0 ? Math.max(...data.reservas.map(r => r.id)) + 1 : 1;
     reserva.fecha_reserva = new Date().toISOString();
@@ -137,7 +263,14 @@ ipcMain.handle('add-reserva', (event, reserva) => {
     return { success: true, reserva };
 });
 
-ipcMain.handle('update-reserva', (event, reserva) => {
+ipcMain.handle('update-reserva', async (event, reserva) => {
+    if (usandoAPI) {
+        try {
+            return await apiPut('reservas.php', reserva.id, reserva);
+        } catch (e) {
+            console.error('Error update-reserva API:', e);
+        }
+    }
     const data = loadData();
     const index = data.reservas.findIndex(r => r.id === reserva.id);
     if (index !== -1) {
@@ -148,7 +281,14 @@ ipcMain.handle('update-reserva', (event, reserva) => {
     return { success: false, error: 'Reserva no encontrada' };
 });
 
-ipcMain.handle('delete-reserva', (event, id) => {
+ipcMain.handle('delete-reserva', async (event, id) => {
+    if (usandoAPI) {
+        try {
+            return await apiDelete('reservas.php', id);
+        } catch (e) {
+            console.error('Error delete-reserva API:', e);
+        }
+    }
     const data = loadData();
     data.reservas = data.reservas.filter(r => r.id !== id);
     saveData(data);
@@ -156,7 +296,14 @@ ipcMain.handle('delete-reserva', (event, id) => {
 });
 
 // Stats
-ipcMain.handle('get-stats', () => {
+ipcMain.handle('get-stats', async () => {
+    if (usandoAPI) {
+        try {
+            return await apiGet('stats.php');
+        } catch (e) {
+            console.error('Error get-stats API:', e);
+        }
+    }
     const data = loadData();
     const totalVuelos = data.vuelos.length;
     const totalReservas = data.reservas.length;

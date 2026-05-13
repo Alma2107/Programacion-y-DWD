@@ -47,10 +47,58 @@ npm start
 
 ---
 
-## 3. Base de Datos con XAMPP (Opcional)
+## 3. Conectar Pagina Web + App Escritorio (con XAMPP)
 
-Si queres conectar todo a una base de datos real, lee el archivo:
-`docs/INSTRUCCIONES_XAMPP.md`
+Para que **ambas aplicaciones compartan los mismos datos** (vuelos y reservas), necesitas XAMPP.
+
+### Como funciona la conexion:
+
+```
+┌─────────────────┐      ┌──────────────┐      ┌────────────────────┐
+│  Pagina Web     │      │   API PHP    │      │  App Escritorio    │
+│  (Clientes)     │─────>│  (XAMPP)     │<─────│  (Admin)           │
+│                 │      │              │      │                    │
+│ Buscar vuelos   │      │ vuelos.php   │      │ CRUD vuelos        │
+│ Hacer reservas  │      │ reservas.php │      │ CRUD reservas      │
+└─────────────────┘      │ login.php    │      │ Dashboard          │
+                         │ stats.php    │      └────────────────────┘
+                         └──────┬───────┘
+                                │
+                         ┌──────┴───────┐
+                         │    MySQL     │
+                         │  skyvuelos   │
+                         │              │
+                         │ tabla vuelos │
+                         │ tabla reservas│
+                         └──────────────┘
+```
+
+### Pasos para conectarlas:
+
+1. **Instalar XAMPP** - Descarga desde [apachefriends.org](https://www.apachefriends.org/)
+2. **Iniciar Apache y MySQL** en el panel de XAMPP
+3. **Crear la base de datos:**
+   - Abrir `http://localhost/phpmyadmin`
+   - Crear base de datos `skyvuelos`
+   - Importar el archivo `database/skyvuelos.sql`
+4. **Copiar la API:**
+   - Copiar la carpeta `api-php/` a `C:\xampp\htdocs\api-vuelos\`
+5. **Listo!** Ambas apps se conectan automaticamente
+
+### Verificar la conexion:
+- **Pagina Web:** En la esquina inferior derecha aparece un indicador:
+  - **Naranja** "Modo Local" = sin base de datos (datos locales)
+  - **Verde** "Conectado a Base de Datos" = usando MySQL
+- **App Escritorio:** En el header aparece:
+  - **Naranja** "Modo Local" = sin base de datos (datos locales)
+  - **Verde** "Conectado a MySQL" = usando la base de datos
+
+### Sin XAMPP (funciona igual):
+Si no tenes XAMPP, ambas apps funcionan de forma independiente:
+- La pagina web usa datos locales del navegador (localStorage)
+- La app de escritorio usa un archivo JSON local
+
+Para instrucciones detalladas de XAMPP, lee: `docs/INSTRUCCIONES_XAMPP.md`
 
 ---
 
@@ -60,4 +108,4 @@ Si queres conectar todo a una base de datos real, lee el archivo:
 |-------|----------------|
 | Web (solo abrir) | 1 minuto |
 | App Escritorio | 10 minutos |
-| Base de datos XAMPP | 30 minutos |
+| Conectar con XAMPP | 30 minutos |
