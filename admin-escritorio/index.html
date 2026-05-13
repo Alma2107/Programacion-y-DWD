@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SkyVuelos - Panel Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Login Screen -->
+    <div class="login-screen" id="loginScreen">
+        <div class="login-card">
+            <div class="login-logo">
+                <i class="fas fa-plane"></i>
+                <h1>SkyVuelos</h1>
+                <p>Panel de Administracion</p>
+            </div>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label><i class="fas fa-user"></i> Usuario</label>
+                    <input type="text" id="loginUser" placeholder="admin" required>
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-lock"></i> Contrasena</label>
+                    <input type="password" id="loginPass" placeholder="********" required>
+                </div>
+                <div class="login-error" id="loginError" style="display:none;">
+                    <i class="fas fa-exclamation-circle"></i> <span id="loginErrorMsg"></span>
+                </div>
+                <button type="submit" class="btn-login">
+                    <i class="fas fa-sign-in-alt"></i> Iniciar Sesion
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Admin Panel -->
+    <div class="admin-panel" id="adminPanel" style="display:none;">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <i class="fas fa-plane"></i>
+                <span>SkyVuelos</span>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-item active" data-section="dashboard">
+                    <i class="fas fa-chart-line"></i> Dashboard
+                </a>
+                <a href="#" class="nav-item" data-section="vuelos">
+                    <i class="fas fa-plane"></i> Vuelos
+                </a>
+                <a href="#" class="nav-item" data-section="reservas">
+                    <i class="fas fa-ticket-alt"></i> Reservas
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <button class="btn-logout" id="btnLogout">
+                    <i class="fas fa-sign-out-alt"></i> Cerrar Sesion
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="admin-header">
+                <h2 id="pageTitle">Dashboard</h2>
+                <div class="admin-user">
+                    <i class="fas fa-user-circle"></i>
+                    <span>Admin</span>
+                </div>
+            </header>
+
+            <!-- Dashboard Section -->
+            <section class="content-section active" id="dashboardSection">
+                <div class="stats-grid">
+                    <div class="stat-card stat-blue">
+                        <div class="stat-icon"><i class="fas fa-plane"></i></div>
+                        <div class="stat-info">
+                            <h3 id="statVuelos">0</h3>
+                            <p>Total Vuelos</p>
+                        </div>
+                    </div>
+                    <div class="stat-card stat-green">
+                        <div class="stat-icon"><i class="fas fa-ticket-alt"></i></div>
+                        <div class="stat-info">
+                            <h3 id="statReservas">0</h3>
+                            <p>Total Reservas</p>
+                        </div>
+                    </div>
+                    <div class="stat-card stat-orange">
+                        <div class="stat-icon"><i class="fas fa-dollar-sign"></i></div>
+                        <div class="stat-info">
+                            <h3 id="statIngresos">$0</h3>
+                            <p>Ingresos</p>
+                        </div>
+                    </div>
+                    <div class="stat-card stat-purple">
+                        <div class="stat-icon"><i class="fas fa-users"></i></div>
+                        <div class="stat-info">
+                            <h3 id="statPasajeros">0</h3>
+                            <p>Pasajeros</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="recent-section">
+                    <h3><i class="fas fa-clock"></i> Reservas Recientes</h3>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Codigo</th>
+                                    <th>Pasajero</th>
+                                    <th>Ruta</th>
+                                    <th>Estado</th>
+                                    <th>Total</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentReservas"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Vuelos Section -->
+            <section class="content-section" id="vuelosSection">
+                <div class="section-header">
+                    <h3><i class="fas fa-plane"></i> Gestion de Vuelos</h3>
+                    <button class="btn-add" id="btnAddVuelo">
+                        <i class="fas fa-plus"></i> Nuevo Vuelo
+                    </button>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Origen</th>
+                                <th>Destino</th>
+                                <th>Fecha</th>
+                                <th>Horario</th>
+                                <th>Aerolinea</th>
+                                <th>Precio</th>
+                                <th>Asientos</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="vuelosTable"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Reservas Section -->
+            <section class="content-section" id="reservasSection">
+                <div class="section-header">
+                    <h3><i class="fas fa-ticket-alt"></i> Gestion de Reservas</h3>
+                    <button class="btn-add" id="btnAddReserva">
+                        <i class="fas fa-plus"></i> Nueva Reserva
+                    </button>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Codigo</th>
+                                <th>Pasajero</th>
+                                <th>DNI</th>
+                                <th>Ruta</th>
+                                <th>Clase</th>
+                                <th>Pasajeros</th>
+                                <th>Total</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reservasTable"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Vuelo Modal -->
+    <div class="modal-overlay" id="vueloModal">
+        <div class="modal">
+            <button class="modal-close" onclick="closeVueloModal()">&times;</button>
+            <h2 id="vueloModalTitle"><i class="fas fa-plane"></i> Nuevo Vuelo</h2>
+            <form id="vueloForm">
+                <input type="hidden" id="vueloId">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Origen</label>
+                        <input type="text" id="vueloOrigen" placeholder="Ej: Buenos Aires" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Destino</label>
+                        <input type="text" id="vueloDestino" placeholder="Ej: Bariloche" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Fecha</label>
+                        <input type="date" id="vueloFecha" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Aerolinea</label>
+                        <input type="text" id="vueloAerolinea" placeholder="Ej: Aerolineas Argentinas" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Hora Salida</label>
+                        <input type="time" id="vueloHoraSalida" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Hora Llegada</label>
+                        <input type="time" id="vueloHoraLlegada" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Precio ($)</label>
+                        <input type="number" id="vueloPrecio" placeholder="45000" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Asientos Disponibles</label>
+                        <input type="number" id="vueloAsientos" placeholder="50" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Duracion</label>
+                    <input type="text" id="vueloDuracion" placeholder="Ej: 2h 15m" required>
+                </div>
+                <button type="submit" class="btn-submit">
+                    <i class="fas fa-save"></i> Guardar Vuelo
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Reserva Modal -->
+    <div class="modal-overlay" id="reservaModal">
+        <div class="modal">
+            <button class="modal-close" onclick="closeReservaModal()">&times;</button>
+            <h2 id="reservaModalTitle"><i class="fas fa-ticket-alt"></i> Nueva Reserva</h2>
+            <form id="reservaForm">
+                <input type="hidden" id="reservaId">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Codigo</label>
+                        <input type="text" id="reservaCodigo" placeholder="SKY-XXXXXX" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Vuelo ID</label>
+                        <input type="number" id="reservaVueloId" placeholder="1" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Pasajero</label>
+                        <input type="text" id="reservaPasajero" placeholder="Nombre completo" required>
+                    </div>
+                    <div class="form-group">
+                        <label>DNI</label>
+                        <input type="text" id="reservaDni" placeholder="12345678" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="reservaEmail" placeholder="email@ejemplo.com" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Telefono</label>
+                        <input type="tel" id="reservaTelefono" placeholder="11-2345-6789" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Clase</label>
+                        <select id="reservaClase">
+                            <option value="economica">Economica</option>
+                            <option value="ejecutiva">Ejecutiva</option>
+                            <option value="primera">Primera Clase</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Pasajeros</label>
+                        <input type="number" id="reservaPasajeros" value="1" min="1" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Precio Total ($)</label>
+                        <input type="number" id="reservaPrecioTotal" placeholder="45000" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Estado</label>
+                        <select id="reservaEstado">
+                            <option value="confirmada">Confirmada</option>
+                            <option value="pendiente">Pendiente</option>
+                            <option value="cancelada">Cancelada</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="btn-submit">
+                    <i class="fas fa-save"></i> Guardar Reserva
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script src="renderer.js"></script>
+</body>
+</html>

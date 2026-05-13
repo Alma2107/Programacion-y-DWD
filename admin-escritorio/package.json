@@ -1,0 +1,15 @@
+{
+  "name": "skyvuelos-admin",
+  "version": "1.0.0",
+  "description": "Panel de Administracion SkyVuelos - Aplicacion de Escritorio",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev"
+  },
+  "author": "Alma Carena & Thiago Lopez",
+  "license": "MIT",
+  "dependencies": {
+    "electron": "^28.0.0"
+  }
+}
